@@ -1,0 +1,47 @@
+services:
+  app:
+    build: .
+    ports:
+      - "6543:6543"
+    #expose:
+    #  - 6543
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+
+  # nginx:
+  #   image: nginx:alpine
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./nginx/conf.d:/etc/nginx/conf.d:ro
+  #     - ./nginx/ssl:/etc/nginx/ssl:ro
+  #   depends_on: [app]
+  #   restart: unless-stopped
+
+  # prometheus:
+  #   image: prom/prometheus:latest
+  #   ports:
+  #     - "9090:9090"
+  #   volumes:
+  #     - ./prometheus:/etc/prometheus:ro
+  #     - prometheus_data:/prometheus
+  #   restart: unless-stopped
+
+  # grafana:
+  #   image: grafana/grafana:latest
+  #   ports:
+  #     - "3000:3000"
+  #   volumes:
+  #     - ./grafana:/etc/grafana:ro
+  #     - grafana_data:/grafana
+  #   depends_on: [prometheus]
+  #   restart: unless-stopped
+
+# volumes:
+#   prometheus_data:
+#   grafana_data:

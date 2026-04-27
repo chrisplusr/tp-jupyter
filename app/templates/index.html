@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Trabalho Prático - Jupyter</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #1e1e2e;
+      color: #cdd6f4;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: #181825;
+      border-bottom: 1px solid #313244;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #cba6f7;
+      letter-spacing: 0.5px;
+    }
+
+    header span {
+      font-size: 0.75rem;
+      color: #6c7086;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 5px 14px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 500;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: #cba6f7; color: #1e1e2e; }
+    .btn-danger  { background: #f38ba8; color: #1e1e2e; }
+    .btn-ghost   { background: #313244; color: #cdd6f4; }
+
+    main {
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 0 16px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .cell {
+      background: #181825;
+      border: 1px solid #313244;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .cell-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      background: #11111b;
+      border-bottom: 1px solid #313244;
+    }
+
+    .cell-index {
+      font-size: 0.7rem;
+      color: #6c7086;
+      font-family: monospace;
+    }
+
+    .cell-actions { display: flex; gap: 6px; }
+
+    .CodeMirror {
+      height: auto;
+      min-height: 60px;
+      font-size: 0.875rem;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      line-height: 1.6;
+    }
+
+    .CodeMirror-scroll { min-height: 60px; }
+
+    .output {
+      display: none;
+      padding: 12px 16px;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-top: 1px solid #313244;
+      background: #11111b;
+      color: #a6e3a1;
+    }
+
+    .output.error { color: #f38ba8; }
+    .output.visible { display: block; }
+
+    .output-empty {
+      color: #6c7086;
+      font-style: italic;
+    }
+
+    .running .cell-header { border-bottom-color: #cba6f7; }
+    .running .cell-index { color: #cba6f7; }
+
+    #add-cell {
+      align-self: center;
+      margin-top: 4px;
+    }
+
+    .shortcut-hint {
+      font-size: 0.7rem;
+      color: #6c7086;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🐍 Trabalho Prático - Jupyter</h1>
+  <span class="shortcut-hint">Ctrl+Enter para executar</span>
+  <div class="header-actions">
+    <button class="btn btn-ghost" id="btn-reset">↺ Reset kernel</button>
+  </div>
+</header>
+
+<main id="cells"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script>
+  let cellCount = 0;
+
+  function createCell(initialCode = "") {
+    cellCount++;
+    const index = cellCount;
+
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.dataset.index = index;
+
+    cell.innerHTML = `
+      <div class="cell-header">
+        <span class="cell-index">In [${index}]</span>
+        <div class="cell-actions">
+          <button class="btn btn-ghost btn-delete" style="padding:3px 10px;font-size:0.75rem;">✕</button>
+          <button class="btn btn-primary btn-run">▶ Run</button>
+        </div>
+      </div>
+      <textarea class="code-area">${initialCode}</textarea>
+      <div class="output"></div>
+    `;
+
+    document.getElementById("cells").appendChild(cell);
+
+    const textarea = cell.querySelector(".code-area");
+    const editor = CodeMirror.fromTextArea(textarea, {
+      mode: "python",
+      theme: "dracula",
+      lineNumbers: true,
+      autoCloseBrackets: true,
+      matchBrackets: true,
+      indentUnit: 4,
+      tabSize: 4,
+      indentWithTabs: false,
+      extraKeys: {
+        "Ctrl-Enter": () => runCell(cell, editor),
+        "Tab": (cm) => cm.execCommand("indentMore"),
+        "Shift-Tab": (cm) => cm.execCommand("indentLess"),
+      },
+    });
+
+    editor.setSize("100%", null);
+
+    cell.querySelector(".btn-run").addEventListener("click", () => runCell(cell, editor));
+    cell.querySelector(".btn-delete").addEventListener("click", () => cell.remove());
+
+    editor.focus();
+    return { cell, editor };
+  }
+
+  async function runCell(cell, editor) {
+    const code = editor.getValue().trim();
+    if (!code) return;
+
+    const outputEl = cell.querySelector(".output");
+    const indexEl = cell.querySelector(".cell-index");
+
+    cell.classList.add("running");
+    indexEl.textContent = "In [*]";
+    outputEl.className = "output visible";
+    outputEl.textContent = "Executando...";
+
+    try {
+      const res = await fetch("/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+
+      outputEl.className = "output visible" + (data.error ? " error" : "");
+      if (data.output) {
+        outputEl.textContent = data.output;
+      } else {
+        outputEl.innerHTML = '<span class="output-empty">— sem output —</span>';
+      }
+    } catch (err) {
+      outputEl.className = "output visible error";
+      outputEl.textContent = "Erro de conexão: " + err.message;
+    }
+
+    cell.classList.remove("running");
+    indexEl.textContent = `In [${cell.dataset.index}]`;
+  }
+
+  document.getElementById("btn-reset").addEventListener("click", async () => {
+    await fetch("/reset", { method: "POST" });
+    cellCount = 0;
+    document.getElementById("cells").innerHTML = "";
+    createCell("# Olá! Escreva aqui e pressione Ctrl+Enter\nprint('Hello, World!')");
+  });
+
+  const addBtn = document.createElement("button");
+  addBtn.className = "btn btn-ghost";
+  addBtn.id = "add-cell";
+  addBtn.textContent = "+ Nova célula";
+  addBtn.style.cssText = "position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:10;";
+  addBtn.addEventListener("click", () => createCell());
+  document.body.appendChild(addBtn);
+
+  createCell("# Olá! Escreva aqui e pressione Ctrl+Enter\nprint('Hello, World!')");
+</script>
+
+</body>
+</html>
